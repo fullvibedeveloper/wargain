@@ -45,8 +45,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ isSigningIn, onSignIn,
             </p>
             <h1 className="font-display text-[clamp(1.85rem,3.3vw,2.75rem)] leading-[1.12] font-semibold tracking-tight text-[#0C4A6E]">
               {t(
-                'Cek harga pasar sebelum menawar — dari toko online dan harga resmi — lalu siapkan naskah tawarmu.',
-                'Check the market price before you bargain — from online stores and official prices — then prepare your bargaining script.',
+                'Cek harga pasar sebelum menawar, dari toko online dan harga resmi, lalu siapkan naskah tawarmu.',
+                'Check the market price before you bargain, from online stores and official prices, then prepare your bargaining script.',
               )}
             </h1>
             <p className="text-base sm:text-lg font-display font-medium text-[#0369A1] leading-snug max-w-xl">
@@ -122,8 +122,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ isSigningIn, onSignIn,
                 <ShieldCheck className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
                 <span>
                   {t(
-                    "Di luar cakupan? Kami bilang 'tidak bisa dinilai' — bukan menebak.",
-                    "Out of coverage? We say 'cannot be assessed' — we don't guess.",
+                    "Di luar cakupan? Kami bilang 'tidak bisa dinilai', bukan menebak.",
+                    "Out of coverage? We say 'cannot be assessed'. We don't guess.",
                   )}
                 </span>
               </div>
@@ -460,7 +460,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ isSigningIn, onSignIn,
               <span>{t('Acuan Pangan Tradisional', 'Traditional Market Benchmark')}</span>
             </div>
             <h2 className="font-display text-xl lg:text-2xl font-semibold tracking-tight text-[#0C4A6E]">
-              {t('Harga Resmi PIHPS — Bank Indonesia', 'Official PIHPS Prices — Bank Indonesia')}
+              {t('Harga Resmi PIHPS - Bank Indonesia', 'Official PIHPS Prices - Bank Indonesia')}
             </h2>
             <p className="text-sm text-[#0C4A6E] leading-relaxed">
               {t(
@@ -567,8 +567,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ isSigningIn, onSignIn,
               </li>
               <li data-testid="net-protocol-line">
                 {t(
-                  'Kalau penjual bilang harga net atau final, Wargain memakai protokol net — maksimal 2 tes sopan.',
-                  'If the seller says the price is net or final, Wargain uses the net protocol — max 2 polite tests.',
+                  'Kalau penjual bilang harga net atau final, Wargain memakai protokol net, maksimal 2 tes sopan.',
+                  'If the seller says the price is net or final, Wargain uses the net protocol, max 2 polite tests.',
                 )}
               </li>
             </ul>
