@@ -1,0 +1,10 @@
+{
+  "name": "Wargain",
+  "description": "Asisten analisis harga berbasis bukti pasar, audit kondisi barang dari foto, data struk terverifikasi, dan simulasi tawar-menawar dua sisi untuk pembeli dan penjual.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

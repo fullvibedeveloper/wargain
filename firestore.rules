@@ -1,0 +1,369 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Global Hardened Primitives
+    // Kept concise so every write stays well below Firestore's 1,000-expression per-request quota.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0 && val <= 100000000000;
+    }
+
+    // Pillar 5: Bounded Array & Element Validators (Expression-Quota Safe)
+    function isValidFactorHead(f) {
+      return f is map
+        && f.size() == 5
+        && isBoundedString(f.name, 100)
+        && isBoundedString(f.rationale, 320);
+    }
+
+    function isValidFactorsList(arr) {
+      return arr is list
+        && arr.size() <= 10
+        && (arr.size() == 0 || isValidFactorHead(arr[0]));
+    }
+
+    function isValidEvidenceHead(ev) {
+      return ev is map
+        && ev.size() == 6
+        && isBoundedString(ev.title, 180)
+        && ev.url is string && ev.url.size() <= 1000
+        && (ev.url == '' || ev.url.matches('^https?://.*'));
+    }
+
+    function isValidEvidenceList(arr) {
+      return arr is list
+        && arr.size() <= 12
+        && (arr.size() == 0 || isValidEvidenceHead(arr[0]));
+    }
+
+    function isValidScriptHead(s) {
+      return s is map
+        && s.size() == 3
+        && isBoundedString(s.message, 500);
+    }
+
+    function isValidNegotiationPlan(plan) {
+      return plan is map
+        && plan.size() == 4
+        && plan.keys().hasOnly(['openingPrice', 'targetPrice', 'walkAwayPrice', 'scripts'])
+        && isNonNegativeNumber(plan.openingPrice)
+        && isNonNegativeNumber(plan.targetPrice)
+        && isNonNegativeNumber(plan.walkAwayPrice)
+        && plan.scripts is list
+        && plan.scripts.size() <= 5
+        && (plan.scripts.size() == 0 || isValidScriptHead(plan.scripts[0]));
+    }
+
+    function isValidKeywordsList(arr) {
+      return arr is list
+        && arr.size() >= 1 && arr.size() <= 10
+        && arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 40;
+    }
+
+    function isValidTranscriptList(arr) {
+      return arr is list
+        && arr.size() <= 30
+        && (
+          arr.size() == 0
+          || (
+            arr[0] is map
+            && arr[0].size() == 4
+            && arr[0].role in ['user', 'counterparty']
+            && arr[0].text is string && arr[0].text.size() <= 500
+          )
+        );
+    }
+
+    // Entity Blueprint 1: UserProfile (Enforces auth email match & https photoURL)
+    function isValidUserProfile(data) {
+      return data.size() == 7
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoURL', 'preferredCity', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.displayName, 120)
+        && isBoundedString(data.email, 200)
+        && data.email == request.auth.token.email
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && (data.photoURL == '' || data.photoURL.matches('^https://.*'))
+        && isBoundedString(data.preferredCity, 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Entity Blueprint 2: PriceAnalysis
+    function isValidAnalysis(data) {
+      return data.keys().hasAll([
+          'userId', 'mode', 'itemName', 'category', 'city', 'channel',
+          'declaredCondition', 'sellerReason', 'askingPrice',
+          'fairMin', 'fairMedian', 'fairMax',
+          'verdictCode', 'verdictSummary',
+          'confidenceScore', 'confidenceExplanation',
+          'conditionGrade', 'conditionAdjustmentPct', 'conditionFindings',
+          'factors', 'evidence', 'negotiationPlan',
+          'verifiedReceiptCount', 'outcomeStatus', 'finalDealPrice', 'outcomeNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'mode', 'itemName', 'category', 'city', 'channel',
+          'declaredCondition', 'sellerReason', 'askingPrice',
+          'fairMin', 'fairMedian', 'fairMax',
+          'verdictCode', 'verdictSummary',
+          'confidenceScore', 'confidenceExplanation',
+          'conditionGrade', 'conditionAdjustmentPct', 'conditionFindings',
+          'factors', 'evidence', 'negotiationPlan',
+          'verifiedReceiptCount', 'outcomeStatus', 'finalDealPrice', 'outcomeNotes',
+          'inspectionExtrasId', 'inspectionExtrasEn', 'checkedChecklistIds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.mode in ['buyer', 'seller']
+        && isNonEmptyString(data.itemName, 160)
+        && isBoundedString(data.category, 80)
+        && isNonEmptyString(data.city, 80)
+        && data.channel in ['offline', 'online', 'marketplace']
+        && isBoundedString(data.declaredCondition, 80)
+        && isBoundedString(data.sellerReason, 300)
+        && isNonNegativeNumber(data.askingPrice)
+        && isNonNegativeNumber(data.fairMin)
+        && isNonNegativeNumber(data.fairMedian)
+        && isNonNegativeNumber(data.fairMax)
+        && data.verdictCode in ['overpriced', 'fair', 'underpriced', 'recommended_pricing']
+        && isBoundedString(data.verdictSummary, 700)
+        && (data.confidenceScore is int || data.confidenceScore is float)
+        && data.confidenceScore >= 0 && data.confidenceScore <= 100
+        && isBoundedString(data.confidenceExplanation, 700)
+        && isBoundedString(data.conditionGrade, 40)
+        && (data.conditionAdjustmentPct is int || data.conditionAdjustmentPct is float)
+        && data.conditionAdjustmentPct >= -90 && data.conditionAdjustmentPct <= 50
+        && isBoundedString(data.conditionFindings, 700)
+        && isValidFactorsList(data.factors)
+        && isValidEvidenceList(data.evidence)
+        && isValidNegotiationPlan(data.negotiationPlan)
+        && (data.verifiedReceiptCount is int || data.verifiedReceiptCount is float)
+        && data.verifiedReceiptCount >= 0 && data.verifiedReceiptCount <= 100
+        && data.outcomeStatus in ['pending', 'deal', 'walked_away']
+        && isNonNegativeNumber(data.finalDealPrice)
+        && isBoundedString(data.outcomeNotes, 400)
+        && (!('inspectionExtrasId' in data) || (data.inspectionExtrasId is list && data.inspectionExtrasId.size() <= 5))
+        && (!('inspectionExtrasEn' in data) || (data.inspectionExtrasEn is list && data.inspectionExtrasEn.size() <= 5))
+        && (!('checkedChecklistIds' in data) || (data.checkedChecklistIds is list && data.checkedChecklistIds.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Entity Blueprint 3: VerifiedReceipt (Zero PII, Immutable Ledger, Server Signature Ready)
+    function isValidVerifiedReceipt(data) {
+      return data.size() == 16
+        && data.keys().hasOnly([
+          'contributorUid', 'visibility', 'itemName', 'itemKeywords', 'category',
+          'finalPrice', 'city', 'channel', 'merchantOrPlatform', 'condition',
+          'transactionDate', 'verificationConfidence', 'verificationNotes',
+          'receiptEvidenceType', 'verificationSignature', 'createdAt'
+        ])
+        && data.contributorUid == request.auth.uid
+        && data.visibility == 'public'
+        && isNonEmptyString(data.itemName, 160)
+        && isValidKeywordsList(data.itemKeywords)
+        && isBoundedString(data.category, 80)
+        && (data.finalPrice is int || data.finalPrice is float)
+        && data.finalPrice > 0 && data.finalPrice <= 100000000000
+        && isNonEmptyString(data.city, 80)
+        && data.channel in ['offline', 'online', 'marketplace']
+        && isBoundedString(data.merchantOrPlatform, 120)
+        && isBoundedString(data.condition, 60)
+        && data.transactionDate is string
+        && data.transactionDate.size() == 10
+        && data.transactionDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (data.verificationConfidence is int || data.verificationConfidence is float)
+        && data.verificationConfidence >= 0 && data.verificationConfidence <= 100
+        && isBoundedString(data.verificationNotes, 400)
+        && data.receiptEvidenceType in ['physical_receipt', 'marketplace_completed', 'transfer_proof']
+        && data.verificationSignature is string
+        && data.verificationSignature.size() <= 64
+        && (data.verificationSignature == '' || data.verificationSignature.matches('^[a-f0-9]{64}$'))
+        && data.createdAt is timestamp;
+    }
+
+    // Entity Blueprint 4: SparringSession
+    function isValidSparringSession(data) {
+      return data.size() == 14
+        && data.keys().hasOnly([
+          'userId', 'analysisId', 'itemName', 'userRole', 'counterpartyPersona',
+          'askingPrice', 'fairMedian', 'lastOfferPrice', 'turnCount',
+          'status', 'coachSummary', 'transcript', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.analysisId, 128)
+        && isNonEmptyString(data.itemName, 160)
+        && data.userRole in ['buyer', 'seller']
+        && data.counterpartyPersona in ['stubborn', 'friendly', 'sly', 'store_clerk']
+        && isNonNegativeNumber(data.askingPrice)
+        && isNonNegativeNumber(data.fairMedian)
+        && isNonNegativeNumber(data.lastOfferPrice)
+        && (data.turnCount is int || data.turnCount is float)
+        && data.turnCount >= 0 && data.turnCount <= 50
+        && data.status in ['active', 'deal_reached', 'walked_away']
+        && isBoundedString(data.coachSummary, 600)
+        && isValidTranscriptList(data.transcript)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: /users/{userId} (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'preferredCity', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Collection 2: /analyses/{analysisId}
+    match /analyses/{analysisId} {
+      allow get: if isSignedIn()
+        && isValidId(analysisId)
+        && existing().userId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(analysisId)
+        && isValidAnalysis(incoming())
+        && incoming().outcomeStatus == 'pending'
+        && incoming().finalDealPrice == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(analysisId)
+        && isValidAnalysis(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().outcomeStatus == 'pending'
+            && incoming().outcomeStatus in ['deal', 'walked_away']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'outcomeStatus', 'finalDealPrice', 'outcomeNotes', 'updatedAt'
+            ])
+          )
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'inspectionExtrasId', 'inspectionExtrasEn', 'checkedChecklistIds', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(analysisId)
+        && existing().userId == request.auth.uid;
+    }
+
+    // Collection 3: /verified_receipts/{receiptId}
+    match /verified_receipts/{receiptId} {
+      allow get: if isSignedIn()
+        && isValidId(receiptId)
+        && existing().visibility == 'public';
+      allow list: if isSignedIn()
+        && resource.data.visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(receiptId)
+        && isValidVerifiedReceipt(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(receiptId)
+        && existing().contributorUid == request.auth.uid;
+    }
+
+    // Collection 4: /sparring_sessions/{sessionId}
+    match /sparring_sessions/{sessionId} {
+      allow get: if isSignedIn()
+        && isValidId(sessionId)
+        && existing().userId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidSparringSession(incoming())
+        && (
+          incoming().analysisId == ''
+          || (
+            isValidId(incoming().analysisId)
+            && exists(/databases/$(database)/documents/analyses/$(incoming().analysisId))
+            && get(/databases/$(database)/documents/analyses/$(incoming().analysisId)).data.userId == request.auth.uid
+          )
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidSparringSession(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'active'
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastOfferPrice', 'turnCount', 'status', 'coachSummary', 'transcript', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(sessionId)
+        && existing().userId == request.auth.uid;
+    }
+  }
+}

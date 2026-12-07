@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and regional preferences for an authenticated TawarLab user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preferredCity": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "photoURL",
+        "preferredCity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PriceAnalysis": {
+      "title": "PriceAnalysis",
+      "description": "Evidence-backed price valuation, factor breakdown, condition audit, and negotiation outcome record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["buyer", "seller"]
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["offline", "online", "marketplace"]
+        },
+        "declaredCondition": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sellerReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "askingPrice": {
+          "type": "number"
+        },
+        "fairMin": {
+          "type": "number"
+        },
+        "fairMedian": {
+          "type": "number"
+        },
+        "fairMax": {
+          "type": "number"
+        },
+        "verdictCode": {
+          "type": "string",
+          "enum": ["overpriced", "fair", "underpriced", "recommended_pricing"]
+        },
+        "verdictSummary": {
+          "type": "string",
+          "maxLength": 700
+        },
+        "confidenceScore": {
+          "type": "number"
+        },
+        "confidenceExplanation": {
+          "type": "string",
+          "maxLength": 700
+        },
+        "conditionGrade": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "conditionAdjustmentPct": {
+          "type": "number"
+        },
+        "conditionFindings": {
+          "type": "string",
+          "maxLength": 700
+        },
+        "factors": {
+          "type": "array"
+        },
+        "evidence": {
+          "type": "array"
+        },
+        "negotiationPlan": {
+          "type": "object"
+        },
+        "verifiedReceiptCount": {
+          "type": "number"
+        },
+        "outcomeStatus": {
+          "type": "string",
+          "enum": ["pending", "deal", "walked_away"]
+        },
+        "finalDealPrice": {
+          "type": "number"
+        },
+        "outcomeNotes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "inspectionExtrasId": {
+          "type": "array"
+        },
+        "inspectionExtrasEn": {
+          "type": "array"
+        },
+        "checkedChecklistIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "itemName",
+        "category",
+        "city",
+        "channel",
+        "declaredCondition",
+        "sellerReason",
+        "askingPrice",
+        "fairMin",
+        "fairMedian",
+        "fairMax",
+        "verdictCode",
+        "verdictSummary",
+        "confidenceScore",
+        "confidenceExplanation",
+        "conditionGrade",
+        "conditionAdjustmentPct",
+        "conditionFindings",
+        "factors",
+        "evidence",
+        "negotiationPlan",
+        "verifiedReceiptCount",
+        "outcomeStatus",
+        "finalDealPrice",
+        "outcomeNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VerifiedReceipt": {
+      "title": "VerifiedReceipt",
+      "description": "Anonymized closed-transaction price record verified from a user receipt or completed order screenshot.",
+      "type": "object",
+      "properties": {
+        "contributorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "itemKeywords": {
+          "type": "array"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "finalPrice": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["offline", "online", "marketplace"]
+        },
+        "merchantOrPlatform": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "condition": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "transactionDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "verificationConfidence": {
+          "type": "number"
+        },
+        "verificationNotes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "receiptEvidenceType": {
+          "type": "string",
+          "enum": ["physical_receipt", "marketplace_completed", "transfer_proof"]
+        },
+        "verificationSignature": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-f0-9]{64})$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "contributorUid",
+        "visibility",
+        "itemName",
+        "itemKeywords",
+        "category",
+        "finalPrice",
+        "city",
+        "channel",
+        "merchantOrPlatform",
+        "condition",
+        "transactionDate",
+        "verificationConfidence",
+        "verificationNotes",
+        "receiptEvidenceType",
+        "verificationSignature",
+        "createdAt"
+      ]
+    },
+    "SparringSession": {
+      "title": "SparringSession",
+      "description": "Saved negotiation sparring transcript and coaching evaluation for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "analysisId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "userRole": {
+          "type": "string",
+          "enum": ["buyer", "seller"]
+        },
+        "counterpartyPersona": {
+          "type": "string",
+          "enum": ["stubborn", "friendly", "sly", "store_clerk"]
+        },
+        "askingPrice": {
+          "type": "number"
+        },
+        "fairMedian": {
+          "type": "number"
+        },
+        "lastOfferPrice": {
+          "type": "number"
+        },
+        "turnCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "deal_reached", "walked_away"]
+        },
+        "coachSummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "transcript": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "analysisId",
+        "itemName",
+        "userRole",
+        "counterpartyPersona",
+        "askingPrice",
+        "fairMedian",
+        "lastOfferPrice",
+        "turnCount",
+        "status",
+        "coachSummary",
+        "transcript",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only user profile and city preference."
+    },
+    "/analyses/{analysisId}": {
+      "schema": {
+        "$ref": "#/entities/PriceAnalysis"
+      },
+      "description": "Owner-scoped price analyses, factor audits, evidence links, and negotiation outcomes."
+    },
+    "/verified_receipts/{receiptId}": {
+      "schema": {
+        "$ref": "#/entities/VerifiedReceipt"
+      },
+      "description": "Publicly readable (no PII), append-only verified transaction price benchmarks."
+    },
+    "/sparring_sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/SparringSession"
+      },
+      "description": "Owner-scoped negotiation sparring practice sessions and coaching logs."
+    }
+  }
+}
